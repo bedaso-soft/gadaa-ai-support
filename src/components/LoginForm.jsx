@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { AlertBanner } from "./UIStates.jsx";
 
 const OAUTH_ERRORS = {
@@ -65,13 +74,25 @@ export default function LoginForm({ googleConfigured = false }) {
   }
 
   return (
-    <div className="w-full max-w-[420px]">
-      <div className="mb-7">
-        <h1 className="text-[28px] font-bold tracking-tight text-ink">
-          Welcome back
+    <div className="w-full">
+      {/* Top G-monogram & Heading */}
+      <div className="mb-6 text-center">
+        <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center">
+          <Image
+            src="/gadaa-g-logo.svg"
+            alt="Gadaa Digital Solutions"
+            width={56}
+            height={56}
+            priority
+            unoptimized
+            className="h-14 w-14 object-contain"
+          />
+        </div>
+        <h1 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#0B1F46] leading-tight">
+          Welcome Back!
         </h1>
-        <p className="mt-1.5 text-[14px] text-ink-secondary">
-          Sign in to your Gadaa AI Support dashboard.
+        <p className="mt-1.5 text-[14px] text-[#64748B]">
+          Sign in to your Gadaa AI Support dashboard
         </p>
       </div>
 
@@ -85,43 +106,45 @@ export default function LoginForm({ googleConfigured = false }) {
         <div>
           <label
             htmlFor="email"
-            className="mb-1.5 block text-[12px] font-medium text-ink"
+            className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold text-[#17243B]"
           >
-            Email address
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#1769F5]/12 text-[#1769F5]">
+              <Mail className="h-3.5 w-3.5" />
+            </span>
+            Email Address
           </label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@gadaadigital.com"
-              className="gadaa-input h-11 w-full pl-10 pr-3.5 text-[14px]"
-            />
-          </div>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your email address"
+            className="h-11 w-full rounded-[10px] border border-[#DCE5F0] bg-[#FFFFFF] px-3.5 text-[14px] text-[#17243B] placeholder-[#94A3B8] transition-all focus:border-[#1769F5] focus:outline-none focus:ring-3 focus:ring-[#1769F5]/15"
+          />
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="password"
-              className="block text-[12px] font-medium text-ink"
+              className="flex items-center gap-2 text-[13px] font-semibold text-[#17243B]"
             >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#1769F5]/12 text-[#1769F5]">
+                <Lock className="h-3.5 w-3.5" />
+              </span>
               Password
             </label>
             <Link
               href="/forgot-password"
-              className="text-[12px] font-medium text-[#1769F5] hover:text-[#3B82F6]"
+              className="text-[12.5px] font-medium text-[#1769F5] transition-colors hover:text-[#3B82F6]"
             >
-              Forgot password?
+              Forgot Password?
             </Link>
           </div>
           <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               id="password"
               name="password"
@@ -131,12 +154,12 @@ export default function LoginForm({ googleConfigured = false }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="gadaa-input h-11 w-full pl-10 pr-10 text-[14px]"
+              className="h-11 w-full rounded-[10px] border border-[#DCE5F0] bg-[#FFFFFF] pl-3.5 pr-11 text-[14px] text-[#17243B] placeholder-[#94A3B8] transition-all focus:border-[#1769F5] focus:outline-none focus:ring-3 focus:ring-[#1769F5]/15"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted hover:text-ink"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#64748B] transition-colors hover:bg-[#F5F8FD] hover:text-[#17243B]"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
@@ -148,12 +171,12 @@ export default function LoginForm({ googleConfigured = false }) {
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-[13px] text-ink-secondary cursor-pointer select-none">
+        <label className="flex cursor-pointer select-none items-center gap-2.5 pt-0.5 text-[13px] text-[#17243B]">
           <input
             type="checkbox"
             checked={rememberMe}
             onChange={(e) => setRememberMe(e.target.checked)}
-            className="h-4 w-4 rounded border-line accent-[#1769F5]"
+            className="h-4 w-4 rounded border-[#DCE5F0] accent-[#1769F5]"
           />
           Remember me for 30 days
         </label>
@@ -161,7 +184,7 @@ export default function LoginForm({ googleConfigured = false }) {
         <button
           type="submit"
           disabled={loading}
-          className="gadaa-btn-primary flex h-11 w-full items-center justify-center gap-2 text-[14px] font-semibold"
+          className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-gradient-to-r from-[#1769F5] to-[#1D78FF] text-[14.5px] font-semibold text-white shadow-[0_6px_16px_rgba(23,105,245,0.28)] transition-all hover:from-[#155FE0] hover:to-[#3B82F6] hover:shadow-[0_8px_20px_rgba(23,105,245,0.34)] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {loading ? (
             <>
@@ -169,21 +192,24 @@ export default function LoginForm({ googleConfigured = false }) {
               Signing in...
             </>
           ) : (
-            "Sign In"
+            <>
+              <LogIn className="h-4 w-4" />
+              Sign In
+            </>
           )}
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-line" />
-        <span className="text-[12px] font-medium text-ink-muted">or</span>
-        <div className="h-px flex-1 bg-line" />
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-[#DCE5F0]" />
+        <span className="text-[12px] font-medium text-[#64748B]">or</span>
+        <div className="h-px flex-1 bg-[#DCE5F0]" />
       </div>
 
       <a
         href="/api/auth/google"
-        className={`gadaa-btn-secondary flex h-11 w-full items-center justify-center gap-2.5 text-[14px] font-medium ${
-          !googleConfigured ? "opacity-80" : ""
+        className={`flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border border-[#DCE5F0] bg-[#FFFFFF] text-[14px] font-semibold text-[#17243B] shadow-[0_1px_2px_rgba(11,31,70,0.04)] transition-colors hover:border-[#CBD5E1] hover:bg-[#F5F8FD] ${
+          !googleConfigured ? "opacity-85" : ""
         }`}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -207,9 +233,12 @@ export default function LoginForm({ googleConfigured = false }) {
         Continue with Google
       </a>
 
-      <p className="mt-6 text-center text-[12px] text-ink-muted">
-        Access is restricted to authorized Gadaa Digital Solutions administrators.
-      </p>
+      <div className="mt-5 flex items-start justify-center gap-2 text-center text-[12px] leading-snug text-[#64748B]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1769F5]" />
+        <span>
+          Access is restricted to authorized Gadaa Digital Solutions administrators.
+        </span>
+      </div>
     </div>
   );
 }
