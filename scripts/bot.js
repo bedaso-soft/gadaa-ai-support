@@ -1,5 +1,8 @@
+import dotenv from "dotenv";
 
-import "dotenv/config";
+// Load .env.local first (matching Next.js convention), then fallback to .env
+dotenv.config({ path: ".env.local" });
+dotenv.config();
 
 import { Telegraf } from "telegraf";
 
@@ -11,7 +14,18 @@ import {
 import { saveLead } from "../src/lib/lead.js";
 import { getBusinessResponse } from "../src/lib/response.js";
 import { connectDB } from "../src/lib/mongodb.js";
-import Conversation from "../src/models/Conversation.js";
+import {
+  AI_CONTEXT_LIMIT,
+  getAIContextHistory,
+  appendConversationTurn,
+  clearConversationContext,
+} from "../src/lib/conversations.js";
+import { logActivity } from "../src/lib/activity.js";
+import {
+  getAppSettings,
+  updateBotTelemetry,
+  incrementBotFailureCount,
+} from "../src/lib/settings.js";
 
 
 // ==================================================
@@ -25,8 +39,6 @@ if (!token) {
 }
 
 const bot = new Telegraf(token);
-
-const MAX_MESSAGES = 12;
 
 // Process messages in order for each Telegram customer.
 const chatQueues = new Map();
@@ -42,11 +54,20 @@ function enqueueChatTask(chatId, task) {
   chatQueues.set(chatId, currentTask);
 
   return currentTask.finally(() => {
-    // Remove completed queues without deleting newer tasks.
     if (chatQueues.get(chatId) === currentTask) {
       chatQueues.delete(chatId);
     }
   });
+}
+
+function extractCustomerProfile(ctx) {
+  const from = ctx.from || {};
+  const chat = ctx.chat || {};
+  return {
+    username: from.username || chat.username || "",
+    firstName: from.first_name || chat.first_name || "",
+    lastName: from.last_name || chat.last_name || "",
+  };
 }
 
 
@@ -60,6 +81,15 @@ async function notifyAdminAboutLead(lead) {
   if (!adminChatId) {
     console.warn("ADMIN_TELEGRAM_CHAT_ID is missing.");
     return false;
+  }
+
+  try {
+    const settings = await getAppSettings();
+    if (settings?.notifications?.newLeadTelegram === false) {
+      return false;
+    }
+  } catch {
+    // Proceed with default notification behavior if settings read fails
   }
 
   const notification = [
@@ -89,6 +119,15 @@ async function notifyAdminAboutLeadUpdate(lead, updatedFields) {
 
   if (!adminChatId || updatedFields.length === 0) {
     return false;
+  }
+
+  try {
+    const settings = await getAppSettings();
+    if (settings?.notifications?.leadUpdateTelegram === false) {
+      return false;
+    }
+  } catch {
+    // Proceed with default notification behavior if settings read fails
   }
 
   const fieldLabels = {
@@ -123,49 +162,27 @@ async function notifyAdminAboutLeadUpdate(lead, updatedFields) {
 
 
 // ==================================================
-// 3. CONVERSATION MEMORY
+// 3. CONVERSATION MEMORY (ARCHIVE + 12-MSG AI CONTEXT)
 // ==================================================
 
 async function getConversationHistory(chatId) {
-  await connectDB();
-
-  const conversation = await Conversation.findOne({
-    chatId,
-  }).lean();
-
-  return (conversation?.messages || [])
-    .slice(-MAX_MESSAGES)
-    .map(({ role, content }) => ({
-      role,
-      content,
-    }));
+  return await getAIContextHistory(chatId, AI_CONTEXT_LIMIT);
 }
 
 
-async function saveConversation(chatId, userMessage, assistantMessage) {
-  await connectDB();
+async function saveConversation(chatId, userMessage, assistantMessage, ctx) {
+  const profile = extractCustomerProfile(ctx);
+  const telegramUpdateId = ctx.update?.update_id ?? null;
+  const telegramMessageId = ctx.message?.message_id ?? null;
 
-  await Conversation.updateOne(
-    { chatId },
-    {
-      $push: {
-        messages: {
-          $each: [
-            {
-              role: "user",
-              content: userMessage,
-            },
-            {
-              role: "assistant",
-              content: assistantMessage,
-            },
-          ],
-          $slice: -MAX_MESSAGES,
-        },
-      },
-    },
-    { upsert: true }
-  );
+  return await appendConversationTurn({
+    chatId,
+    userMessage,
+    assistantMessage,
+    profile,
+    telegramUpdateId,
+    telegramMessageId,
+  });
 }
 
 
@@ -175,6 +192,7 @@ async function saveConversation(chatId, userMessage, assistantMessage) {
 
 // Welcome command
 bot.start(async (ctx) => {
+  updateBotTelemetry({ lastTelegramUpdateAt: new Date() });
   await ctx.reply(
     "Hello! 👋 Welcome to Gadaa Digital Solutions.\n\n" +
     "I'm your AI customer support assistant. Ask me about our services, pricing, or how to contact us."
@@ -184,6 +202,7 @@ bot.start(async (ctx) => {
 
 // Help command
 bot.help(async (ctx) => {
+  updateBotTelemetry({ lastTelegramUpdateAt: new Date() });
   await ctx.reply(
     "I can help you with:\n\n" +
     "• Website Development\n" +
@@ -191,7 +210,7 @@ bot.help(async (ctx) => {
     "• Digital Marketing\n" +
     "• SEO and Google Business Profile\n" +
     "• Pricing and Contact Information\n\n" +
-    "Use /clear to clear your conversation history.\n\n" +
+    "Use /clear to start a fresh AI conversation context.\n\n" +
     "Feel free to ask me any question!"
   );
 });
@@ -199,28 +218,29 @@ bot.help(async (ctx) => {
 
 // Display Telegram chat ID
 bot.command("myid", async (ctx) => {
+  updateBotTelemetry({ lastTelegramUpdateAt: new Date() });
   await ctx.reply(`Your Telegram Chat ID: ${ctx.chat.id}`);
 });
 
 
-// Clear conversation history
+// Clear active AI context WITHOUT deleting archived conversation history
 bot.command("clear", async (ctx) => {
   const chatId = String(ctx.chat.id);
+  updateBotTelemetry({ lastTelegramUpdateAt: new Date() });
 
   try {
     await enqueueChatTask(chatId, async () => {
-      await connectDB();
-
-      await Conversation.deleteOne({ chatId });
+      await clearConversationContext(chatId);
 
       await ctx.reply(
-        "Your conversation history has been cleared. 🧹\n\n" +
+        "Your active conversation context has been cleared. 🧹\n\n" +
         "Let's start fresh! How can I help you?"
       );
     });
 
   } catch (error) {
-    console.error("Clear conversation error:", error.message);
+    console.error("Clear conversation context error:", error.message);
+    incrementBotFailureCount(error.message);
 
     await ctx.reply(
       "Sorry, I couldn't clear your conversation right now. Please try again."
@@ -241,6 +261,10 @@ async function handleTextMessage(ctx) {
   let response;
   let aiResponseGenerated = false;
 
+  updateBotTelemetry({
+    mode: "polling",
+    lastTelegramUpdateAt: new Date(),
+  });
 
   // ----------------------------------------------
   // A. Typing indicator
@@ -254,20 +278,16 @@ async function handleTextMessage(ctx) {
 
 
   // ----------------------------------------------
-  // B. Retrieve conversation history
+  // B. Retrieve AI context (latest 12 messages after contextClearedAt)
   // ----------------------------------------------
 
   try {
     history = await getConversationHistory(chatId);
-
   } catch (error) {
     console.error(
       "Conversation history retrieval failed:",
       error.message
     );
-
-    // Continue without previous conversation history.
-    // MongoDB failure should not prevent AI generation.
     history = [];
   }
 
@@ -278,13 +298,23 @@ async function handleTextMessage(ctx) {
 
   try {
     response = await generateAIResponse(message, history);
-
-    // Mark AI success immediately.
-    // Do not wait for MongoDB to save the response.
     aiResponseGenerated = true;
-
+    updateBotTelemetry({
+      lastGroqSuccessAt: new Date(),
+      lastGroqError: "",
+    });
   } catch (error) {
     console.error("AI response generation failed:", error.message);
+    updateBotTelemetry({
+      lastGroqError: error.message.slice(0, 240),
+    });
+
+    logActivity({
+      action: "system.service_failed",
+      entityType: "system",
+      entityId: "groq",
+      description: "Groq AI failed to generate a response; business fallback used.",
+    });
 
     response =
       getBusinessResponse(message) ||
@@ -298,29 +328,45 @@ async function handleTextMessage(ctx) {
 
   try {
     await ctx.reply(response);
-
   } catch (error) {
     console.error("Telegram reply failed:", error.message);
+    incrementBotFailureCount(error.message);
   }
 
 
   // ----------------------------------------------
-  // E. Save conversation independently
+  // E. Archive conversation turn independently
   // ----------------------------------------------
 
   try {
-    await saveConversation(chatId, message, response);
+    const saved = await saveConversation(chatId, message, response, ctx);
+    updateBotTelemetry({
+      lastProcessedUpdateAt: new Date(),
+      lastProcessedError: "",
+    });
 
-    console.log("Conversation saved successfully.");
+    if (!saved?.duplicated && history.length === 0) {
+      const profile = extractCustomerProfile(ctx);
+      const displayName =
+        [profile.firstName, profile.lastName].filter(Boolean).join(" ") ||
+        (profile.username ? `@${profile.username}` : `Chat ${chatId}`);
 
+      logActivity({
+        action: "conversation.received",
+        entityType: "conversation",
+        entityId: chatId,
+        description: `New conversation received — ${displayName}`,
+        metadata: { chatId },
+      });
+    }
+
+    console.log("Conversation archived successfully.");
   } catch (error) {
     console.error(
-      "Conversation saving failed:",
+      "Conversation archiving failed:",
       error.message
     );
-
-    // Do not discard the AI response.
-    // Do not stop lead processing.
+    incrementBotFailureCount(error.message);
   }
 
 
@@ -328,7 +374,6 @@ async function handleTextMessage(ctx) {
   // F. Extract and save potential leads
   // ----------------------------------------------
 
-  // Only analyze successful AI conversations.
   if (!aiResponseGenerated) {
     return;
   }
@@ -356,6 +401,27 @@ async function handleTextMessage(ctx) {
       `Lead ${created ? "created" : "updated"}: ${lead._id}`
     );
 
+    const leadLabel = lead.businessName || lead.service;
+    if (created) {
+      logActivity({
+        action: "lead.created",
+        entityType: "lead",
+        entityId: String(lead._id),
+        description: `New lead created — ${leadLabel}`,
+        metadata: { service: lead.service, chatId },
+      });
+    } else if (updatedFields.length > 0) {
+      logActivity({
+        action: "lead.updated",
+        entityType: "lead",
+        entityId: String(lead._id),
+        description: `Lead updated — ${leadLabel}`,
+        metadata: {
+          service: lead.service,
+          fields: updatedFields.map((item) => item.field),
+        },
+      });
+    }
 
     // ------------------------------------------
     // G. Notify administrator
@@ -364,22 +430,18 @@ async function handleTextMessage(ctx) {
     try {
       if (created) {
         const sent = await notifyAdminAboutLead(lead);
-
         if (sent) {
           console.log("New lead notification sent.");
         }
-
       } else if (updatedFields.length > 0) {
         const sent = await notifyAdminAboutLeadUpdate(
           lead,
           updatedFields
         );
-
         if (sent) {
           console.log("Lead update notification sent.");
         }
       }
-
     } catch (notificationError) {
       console.error(
         "Admin notification failed:",
@@ -392,8 +454,9 @@ async function handleTextMessage(ctx) {
       "Lead collection error:",
       error.message
     );
+    incrementBotFailureCount(error.message);
   }
-};
+}
 
 
 // Queue incoming messages by Telegram customer.
@@ -404,12 +467,12 @@ bot.on("text", async (ctx) => {
     await enqueueChatTask(chatId, () =>
       handleTextMessage(ctx)
     );
-
   } catch (error) {
     console.error(
       "Message processing error:",
       error.message
     );
+    incrementBotFailureCount(error.message);
 
     try {
       await ctx.reply(
@@ -424,13 +487,34 @@ bot.on("text", async (ctx) => {
   }
 });
 
+
 // ==================================================
 // 6. START BOT
 // ==================================================
 
-bot.launch();
+async function startBot() {
+  try {
+    await connectDB();
+    const botInfo = await bot.telegram.getMe();
+    await updateBotTelemetry({
+      mode: "polling",
+      botName: botInfo.first_name || "",
+      botUsername: botInfo.username ? `@${botInfo.username}` : "",
+      lastTelegramCheckAt: new Date(),
+      lastTelegramError: "",
+      lastMongoCheckAt: new Date(),
+      lastMongoError: "",
+    });
+    console.log(`Connected as ${botInfo.first_name} (@${botInfo.username})`);
+  } catch (error) {
+    console.warn("Startup telemetry warning:", error.message);
+  }
 
-console.log("Gadaa AI Support is running...");
+  bot.launch();
+  console.log("Gadaa AI Support is running...");
+}
+
+startBot();
 
 process.once("SIGINT", () => bot.stop("SIGINT"));
 process.once("SIGTERM", () => bot.stop("SIGTERM"));

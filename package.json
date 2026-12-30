@@ -15,6 +15,7 @@
   "dependencies": {
     "@vinext/cloudflare": "^1.5.1",
     "dotenv": "^18.0.10",
+    "lucide-react": "^1.97.0",
     "mongoose": "^9.13.7",
     "next": "16.5.3",
     "react": "19.3.1",
