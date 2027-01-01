@@ -14,21 +14,38 @@ export function getBusinessResponse(message) {
     return business.policies.pricing;
   }
 
-  // Contact questions
+  // Contact & human handoff questions
   if (
     text.includes("contact") ||
     text.includes("phone") ||
     text.includes("email") ||
-    text.includes("reach")
+    text.includes("reach") ||
+    text.includes("human") ||
+    text.includes("agent") ||
+    text.includes("person") ||
+    text.includes("team") ||
+    text.includes("website")
   ) {
     const contact = business.contact;
 
     const details = [
       contact.telegram && `Telegram: ${contact.telegram}`,
       contact.email && `Email: ${contact.email}`,
-      contact.phone && `Phone: ${contact.phone}`,
+      contact.phone &&
+        `Phone: ${contact.phone}${
+          contact.internationalPhone ? ` (${contact.internationalPhone})` : ""
+        }`,
       contact.website && `Website: ${contact.website}`,
     ].filter(Boolean);
+
+    if (
+      text.includes("human") ||
+      text.includes("agent") ||
+      text.includes("person") ||
+      text.includes("team")
+    ) {
+      return `Human support is available. However, I cannot automatically connect you to a team member yet.\n\nYou can reach our team directly:\n\n${details.join("\n")}`;
+    }
 
     return `You can contact ${business.name}:\n\n${details.join("\n")}`;
   }

@@ -19,6 +19,12 @@ export function getAppBaseUrl(request = null) {
     return configured.replace(/\/+$/, "");
   }
   if (request) {
+    const forwardedHost = request.headers?.get("x-forwarded-host");
+    const forwardedProto = request.headers?.get("x-forwarded-proto");
+    if (forwardedHost) {
+      const proto = forwardedProto === "http" ? "http" : "https";
+      return `${proto}://${forwardedHost.split(",")[0].trim()}`;
+    }
     const url = new URL(request.url);
     return `${url.protocol}//${url.host}`;
   }
@@ -156,7 +162,7 @@ export async function getCurrentSession() {
     }
 
     // Throttle lastActiveAt writes to once per 5 minutes.
-    // Await inside try/catch so Cloudflare Workers never orphan an async DB write (Error 1101).
+    // Await inside try/catch so serverless functions never orphan an async DB write.
     const lastActiveMs = session.lastActiveAt ? new Date(session.lastActiveAt).getTime() : 0;
     if (now.getTime() - lastActiveMs > 5 * 60 * 1000) {
       try {

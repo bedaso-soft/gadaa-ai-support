@@ -354,7 +354,7 @@ const DEMO_CONVERSATIONS = [
     lastName: "",
     daysAgoStart: 3.2,
     turns: [
-      ["Can I speak directly with a human from your team?", "Human support is available. However, I cannot automatically connect you to a team member yet. You can reach us via @GadaaDigitalSupportBot."],
+      ["Can I speak directly with a human from your team?", "Human support is available. However, I cannot automatically connect you to a team member yet. You can reach our team via @midhaksa, bedasodersu2@gmail.com, or 0972935131 (+251972935131)."],
     ],
   },
   {

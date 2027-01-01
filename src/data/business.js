@@ -1,9 +1,10 @@
-
 const business = {
   name: "Gadaa Digital Solutions",
 
   description:
     "A digital solutions business helping organizations and businesses establish and grow their online presence.",
+
+  supportBot: "@GadaaDigitalSupportBot",
 
   services: [
     {
@@ -29,10 +30,11 @@ const business = {
   ],
 
   contact: {
-    telegram: "@GadaaDigitalSupportBot",
-    email: null,
-    phone: null,
-    website: null,
+    telegram: "@midhaksa",
+    email: "bedasodersu2@gmail.com",
+    phone: "0972935131",
+    internationalPhone: "+251972935131",
+    website: "https://bedaso-portfolio.vercel.app/",
   },
 
   policies: {

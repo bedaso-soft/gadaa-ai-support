@@ -38,7 +38,10 @@ export async function GET() {
       business,
       bot: {
         botName: doc.botTelemetry?.botName || "Gadaa AI Support",
-        botUsername: doc.botTelemetry?.botUsername || business.contact.telegram,
+        botUsername:
+          doc.botTelemetry?.botUsername ||
+          business.supportBot ||
+          "@GadaaDigitalSupportBot",
         groqModel: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
         aiContextWindow: AI_CONTEXT_LIMIT,
         deploymentMode: doc.botTelemetry?.mode === "webhook" ? "Webhook" : "Long Polling",

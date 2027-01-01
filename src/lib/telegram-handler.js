@@ -194,7 +194,7 @@ export async function notifyAdminAboutLeadUpdate(
 
 /**
  * Process a single incoming Telegram Update object (commands or text messages).
- * Shared by Cloudflare Workers webhook route and local long-polling script.
+ * Shared by Next.js / Vercel webhook route and local long-polling script.
  */
 export async function processTelegramUpdate(
   update,

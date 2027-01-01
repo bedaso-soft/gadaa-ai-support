@@ -50,7 +50,7 @@ const sendChatAction = (chatId, action) =>
   bot.telegram.sendChatAction(chatId, action);
 
 // Routes /start, /help, /myid, /clear, and ordinary text messages
-// through the same shared processor used by the Cloudflare webhook.
+// through the same shared processor used by the production webhook route.
 bot.on("text", async (ctx) => {
   const chatId = String(ctx.chat.id);
 

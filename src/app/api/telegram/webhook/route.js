@@ -6,7 +6,16 @@ import {
 } from "@/lib/telegram-handler.js";
 import { incrementBotFailureCount } from "@/lib/settings.js";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function safeErrorText(error) {
+  return String(error?.message || "Unknown error")
+    .replace(/bot\d+:[A-Za-z0-9_-]+/g, "bot[REDACTED]")
+    .replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, "mongodb[REDACTED]")
+    .slice(0, 240);
+}
 
 /**
  * Lightweight endpoint check (never reveals secrets or internal config).
@@ -19,7 +28,7 @@ export async function GET() {
 }
 
 /**
- * Receive and process Telegram webhook updates on Cloudflare Workers / Next.js.
+ * Receive and process Telegram webhook updates on Vercel / Next.js Node.js runtime.
  */
 export async function POST(request) {
   const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -76,8 +85,9 @@ export async function POST(request) {
     const result = await processTelegramUpdate(update, { mode: "webhook" });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    console.error("Webhook update processing failed:", error.message);
-    await incrementBotFailureCount(error.message);
+    const safeMessage = safeErrorText(error);
+    console.error("Webhook update processing failed:", safeMessage);
+    await incrementBotFailureCount(safeMessage);
     // Return 200 after logging so Telegram does not repeatedly redeliver a failing update.
     return NextResponse.json({
       ok: true,

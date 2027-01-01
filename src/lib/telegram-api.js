@@ -39,7 +39,7 @@ function splitTelegramText(text, maxLength = TELEGRAM_MAX_TEXT_LENGTH) {
 
 /**
  * Call a Telegram Bot API method using standard fetch().
- * Safe for both Node.js and Cloudflare Workers runtimes.
+ * Safe for Node.js serverless runtimes (Vercel / Next.js).
  * Never logs the bot token or raw URL.
  */
 export async function callTelegramApi(method, payload = {}, timeoutMs = 10000) {

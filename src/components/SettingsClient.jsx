@@ -286,15 +286,43 @@ export default function SettingsClient() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <dt className="text-[12px] font-medium text-ink-secondary">Telegram handle</dt>
+                    <dt className="text-[12px] font-medium text-ink-secondary">
+                      Human Support Telegram
+                    </dt>
                     <dd className="mt-1 font-mono text-[13px] text-ink">
                       {data.business.contact.telegram || "Not provided"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[12px] font-medium text-ink-secondary">Email / Phone</dt>
-                    <dd className="mt-1 text-ink">
-                      {data.business.contact.email || data.business.contact.phone || "Not provided"}
+                    <dt className="text-[12px] font-medium text-ink-secondary">Email</dt>
+                    <dd className="mt-1 text-[13px] text-ink">
+                      {data.business.contact.email || "Not provided"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[12px] font-medium text-ink-secondary">Phone</dt>
+                    <dd className="mt-1 text-[13px] text-ink">
+                      {data.business.contact.phone || "Not provided"}
+                      {data.business.contact.internationalPhone
+                        ? ` (${data.business.contact.internationalPhone})`
+                        : ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[12px] font-medium text-ink-secondary">Website</dt>
+                    <dd className="mt-1 text-[13px] text-ink">
+                      {data.business.contact.website ? (
+                        <a
+                          href={data.business.contact.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-brand hover:underline break-all"
+                        >
+                          {data.business.contact.website}
+                        </a>
+                      ) : (
+                        "Not provided"
+                      )}
                     </dd>
                   </div>
                 </div>

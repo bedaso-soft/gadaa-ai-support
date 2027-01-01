@@ -99,7 +99,7 @@ async function checkTelegram(telemetry) {
     const meData = await meRes.json();
     const botInfo = meData?.result || {};
 
-    let webhookStatus = "Long polling (local mode)";
+    let webhookStatus = "Not checked";
     try {
       const whRes = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`, {
         method: "GET",
@@ -112,11 +112,11 @@ async function checkTelegram(telemetry) {
         if (url) {
           webhookStatus = "Webhook configured";
         } else {
-          webhookStatus = "Not set (long polling active)";
+          webhookStatus = "Not configured (no webhook URL set)";
         }
       }
     } catch {
-      webhookStatus = "Polling mode (webhook check skipped)";
+      webhookStatus = "Webhook check skipped";
     }
 
     return {
