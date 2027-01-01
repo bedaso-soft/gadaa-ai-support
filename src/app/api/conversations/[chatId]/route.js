@@ -11,7 +11,12 @@ export async function GET(request, context) {
   if (error) return error;
 
   const { chatId: rawChatId } = await context.params;
-  const chatId = decodeURIComponent(String(rawChatId || "")).trim();
+  let chatId = "";
+  try {
+    chatId = decodeURIComponent(String(rawChatId || "")).trim();
+  } catch {
+    return NextResponse.json({ error: "Invalid chat ID." }, { status: 400 });
+  }
   if (!chatId || chatId.length > 120) {
     return NextResponse.json({ error: "Invalid chat ID." }, { status: 400 });
   }

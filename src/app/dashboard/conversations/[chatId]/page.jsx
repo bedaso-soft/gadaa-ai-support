@@ -9,7 +9,12 @@ import { formatDate, formatDisplayName } from "@/lib/format.js";
 
 export default function ConversationArchivePage({ params }) {
   const { chatId: rawChatId } = use(params);
-  const chatId = decodeURIComponent(rawChatId);
+  let chatId = String(rawChatId || "");
+  try {
+    chatId = decodeURIComponent(chatId);
+  } catch {
+    // Keep raw value if URL component is malformed
+  }
 
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);

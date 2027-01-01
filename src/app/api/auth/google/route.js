@@ -3,6 +3,7 @@ import {
   OAUTH_STATE_COOKIE_NAME,
   getAppBaseUrl,
   getGoogleOAuthConfig,
+  isSecureCookie,
 } from "@/lib/auth.js";
 import { generateSecureToken } from "@/lib/crypto.js";
 
@@ -35,7 +36,7 @@ export async function GET(request) {
   response.cookies.set(OAUTH_STATE_COOKIE_NAME, state, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: 600,
   });

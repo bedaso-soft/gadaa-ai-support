@@ -9,6 +9,7 @@ import {
   getAppBaseUrl,
   getGoogleOAuthConfig,
   getSessionCookieOptions,
+  isSecureCookie,
 } from "@/lib/auth.js";
 import { timingSafeEqualHex } from "@/lib/crypto.js";
 import { logActivity } from "@/lib/activity.js";
@@ -19,7 +20,7 @@ function redirectWithError(baseUrl, code) {
   response.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: 0,
   });
@@ -148,7 +149,7 @@ export async function GET(request) {
     response.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureCookie(),
       path: "/",
       maxAge: 0,
     });

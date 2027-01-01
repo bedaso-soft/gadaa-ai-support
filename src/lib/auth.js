@@ -35,11 +35,18 @@ export function getGoogleOAuthConfig() {
   };
 }
 
+export function isSecureCookie() {
+  return (
+    process.env.NODE_ENV === "production" ||
+    String(process.env.APP_URL || "").startsWith("https://")
+  );
+}
+
 export function getSessionCookieOptions(expiresAt) {
   return {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     expires: expiresAt,
   };
@@ -49,10 +56,16 @@ export function clearSessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: 0,
   };
+}
+
+function toIsoOrNull(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export function serializeAdmin(admin) {
@@ -65,9 +78,9 @@ export function serializeAdmin(admin) {
     status: admin.status,
     authProviders: Array.isArray(admin.authProviders) ? admin.authProviders : [],
     avatarUrl: admin.avatarUrl || null,
-    lastLoginAt: admin.lastLoginAt || null,
+    lastLoginAt: toIsoOrNull(admin.lastLoginAt),
     lastLoginMethod: admin.lastLoginMethod || null,
-    createdAt: admin.createdAt || null,
+    createdAt: toIsoOrNull(admin.createdAt),
   };
 }
 
@@ -142,13 +155,18 @@ export async function getCurrentSession() {
       return null;
     }
 
-    // Throttle lastActiveAt writes to once per 5 minutes
+    // Throttle lastActiveAt writes to once per 5 minutes.
+    // Await inside try/catch so Cloudflare Workers never orphan an async DB write (Error 1101).
     const lastActiveMs = session.lastActiveAt ? new Date(session.lastActiveAt).getTime() : 0;
     if (now.getTime() - lastActiveMs > 5 * 60 * 1000) {
-      Session.updateOne(
-        { _id: session._id },
-        { $set: { lastActiveAt: now } }
-      ).catch(() => {});
+      try {
+        await Session.updateOne(
+          { _id: session._id },
+          { $set: { lastActiveAt: now } }
+        );
+      } catch {
+        // Non-fatal: session remains valid even if activity timestamp update fails.
+      }
     }
 
     return {
@@ -160,9 +178,9 @@ export async function getCurrentSession() {
         rememberMe: Boolean(session.rememberMe),
         userAgent: session.userAgent || "",
         ipAddress: session.ipAddress || "",
-        createdAt: session.createdAt,
-        lastActiveAt: session.lastActiveAt,
-        expiresAt: session.expiresAt,
+        createdAt: toIsoOrNull(session.createdAt),
+        lastActiveAt: toIsoOrNull(session.lastActiveAt),
+        expiresAt: toIsoOrNull(session.expiresAt),
       },
     };
   } catch (error) {

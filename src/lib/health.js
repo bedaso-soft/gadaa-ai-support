@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { connectDB } from "./mongodb.js";
+import { classifyMongoError, connectDB } from "./mongodb.js";
 import { getAppSettings, updateBotTelemetry } from "./settings.js";
 
 const CACHE_TTL_MS = 30 * 1000; // 30 seconds brief cache
@@ -27,7 +27,8 @@ async function checkMongoDB() {
       },
       checkedAt,
     };
-  } catch {
+  } catch (error) {
+    const classified = classifyMongoError(error);
     return {
       key: "mongodb",
       name: "MongoDB",
@@ -38,7 +39,7 @@ async function checkMongoDB() {
         pingResult: "Failed",
         databaseName: "Unavailable",
         lastSuccessfulConnection: null,
-        lastError: "Unable to reach database server.",
+        lastError: classified.safeMessage,
       },
       checkedAt: new Date().toISOString(),
     };

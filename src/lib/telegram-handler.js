@@ -37,6 +37,13 @@ const HELP_MESSAGE =
   "Use /clear to start a fresh AI conversation context.\n\n" +
   "Feel free to ask me any question!";
 
+function safeErrorText(error) {
+  return String(error?.message || "Unknown error")
+    .replace(/bot\d+:[A-Za-z0-9_-]+/g, "bot[REDACTED]")
+    .replace(/mongodb(\+srv)?:\/\/[^\s]+/gi, "mongodb[REDACTED]")
+    .slice(0, 240);
+}
+
 export function extractCustomerProfile(message) {
   const from = message?.from || {};
   const chat = message?.chat || {};
@@ -269,8 +276,8 @@ export async function processTelegramUpdate(
       });
       return { handled: true, command: "clear" };
     } catch (error) {
-      console.error("Clear conversation context error:", error.message);
-      await incrementBotFailureCount(error.message);
+      console.error("Clear conversation context error:", safeErrorText(error));
+      await incrementBotFailureCount(safeErrorText(error));
       await sendMessage(
         chatId,
         "Sorry, I couldn't clear your conversation right now. Please try again."
@@ -337,8 +344,8 @@ export async function processTelegramUpdate(
   try {
     await sendMessage(chatId, response);
   } catch (error) {
-    console.error("Telegram reply failed:", error.message);
-    await incrementBotFailureCount(error.message);
+    console.error("Telegram reply failed:", safeErrorText(error));
+    await incrementBotFailureCount(safeErrorText(error));
   }
 
   // E. Archive conversation turn independently

@@ -59,8 +59,16 @@ function buildBreadcrumbs(pathname) {
   }
 
   if (parts[2]) {
+    let detailLabel = "Details";
+    if (section === "conversations") {
+      try {
+        detailLabel = decodeURIComponent(parts[2]);
+      } catch {
+        detailLabel = parts[2];
+      }
+    }
     crumbs.push({
-      label: section === "conversations" ? decodeURIComponent(parts[2]) : "Details",
+      label: detailLabel,
       href: pathname,
     });
   }

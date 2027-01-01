@@ -425,7 +425,7 @@ ${currentMessage}
     console.error(
       "Lead extraction API error:",
       response.status,
-      JSON.stringify(errorData.error || errorData, null, 2)
+      errorData.error?.message || "Lead extraction request failed."
     );
 
     throw new Error("Lead extraction failed.");

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDB } from "@/lib/mongodb.js";
+import { classifyMongoError, connectDB } from "@/lib/mongodb.js";
 import Admin from "@/models/Admin.js";
 import { verifyPassword } from "@/lib/crypto.js";
 import {
@@ -31,31 +31,32 @@ export async function POST(request) {
     );
   }
 
-  const ip = getClientIp(request);
-  const [ipLimit, emailLimit] = await Promise.all([
-    checkRateLimit({
-      namespace: "login_ip",
-      identifier: ip,
-      maxRequests: 15,
-      windowSeconds: 900,
-    }),
-    checkRateLimit({
-      namespace: "login_email",
-      identifier: email,
-      maxRequests: 8,
-      windowSeconds: 900,
-    }),
-  ]);
-
-  if (!ipLimit.allowed || !emailLimit.allowed) {
-    return NextResponse.json(
-      { error: "Too many sign-in attempts. Please wait a few minutes and try again." },
-      { status: 429 }
-    );
-  }
-
   try {
+    // Establish DB connection once before rate limiting and admin lookup (avoids stacked timeouts).
     await connectDB();
+
+    const ip = getClientIp(request);
+    const [ipLimit, emailLimit] = await Promise.all([
+      checkRateLimit({
+        namespace: "login_ip",
+        identifier: ip,
+        maxRequests: 15,
+        windowSeconds: 900,
+      }),
+      checkRateLimit({
+        namespace: "login_email",
+        identifier: email,
+        maxRequests: 8,
+        windowSeconds: 900,
+      }),
+    ]);
+
+    if (!ipLimit.allowed || !emailLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many sign-in attempts. Please wait a few minutes and try again." },
+        { status: 429 }
+      );
+    }
 
     const admin = await Admin.findOne({ email }).select("+passwordHash");
 
@@ -117,7 +118,8 @@ export async function POST(request) {
 
     return response;
   } catch (error) {
-    console.error("Login error:", error.message);
+    const classified = classifyMongoError(error);
+    console.error("Login error:", classified.code);
     return NextResponse.json(
       { error: "Unable to sign in right now. Please try again shortly." },
       { status: 500 }
