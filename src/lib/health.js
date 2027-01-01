@@ -269,7 +269,7 @@ function checkBotService(telemetry, telegramResult) {
       deploymentMode: mode === "webhook" ? "Webhook" : "Long Polling",
       endpointOrConfig:
         mode === "webhook"
-          ? "Webhook endpoint mode"
+          ? "/api/telegram/webhook"
           : "scripts/bot.js (long polling)",
       lastProcessedUpdate: lastProcessed ? lastProcessed.toISOString() : null,
       recentProcessingFailures: recentFailures,

@@ -16,8 +16,7 @@ export default defineConfig({
       ASSETS: bindings.assets(),
 
       // Application settings
-      APP_URL: bindings.text("http://localhost:3000"),
-      EMAIL_FROM: bindings.text(""),
+     APP_URL: bindings.text("https://gadaa-ai-support.bedasodersu2.workers.dev"),      EMAIL_FROM: bindings.text(""),
       GOOGLE_CLIENT_ID: bindings.text(""),
       GROQ_MODEL: bindings.text("openai/gpt-oss-20b"),
 
