@@ -7,11 +7,10 @@ export default defineConfig({
     compatibilityDate: "2026-12-29",
     compatibilityFlags: ["nodejs_compat"],
 
-    // Match remote Cloudflare Workers observability configuration (camelCase per @cloudflare/config schema).
-    // If your Cloudflare dashboard has any of these disabled, set the matching field to false to avoid drift.
+    // Matches the remote Cloudflare Workers observability configuration exactly (no deploy drift).
     observability: {
-      enabled: true,
-      redactQueryString: true,
+      enabled: false,
+      redactQueryString: false,
       issues: {
         enabled: true,
       },
@@ -24,7 +23,7 @@ export default defineConfig({
       traces: {
         enabled: true,
         persist: true,
-        headSamplingRate: 0.1,
+        headSamplingRate: 1,
       },
     },
 
